@@ -1,0 +1,13 @@
+region,category,sales,profit,avg_discount_pct
+Central,Technology,170416.0,33697.0,13.3
+Central,Office Supplies,167026.0,8880.0,25.3
+Central,Furniture,163797.0,-2871.0,29.7
+East,Technology,264974.0,47462.0,14.3
+East,Office Supplies,205516.0,41015.0,14.3
+East,Furniture,208291.0,3046.0,15.4
+South,Technology,148772.0,19992.0,10.8
+South,Office Supplies,125651.0,19986.0,16.7
+South,Furniture,117299.0,6771.0,12.2
+West,Office Supplies,220853.0,52610.0,9.3
+West,Technology,251992.0,44304.0,13.4
+West,Furniture,252613.0,11505.0,13.1

@@ -1,0 +1,5 @@
+discount_band,order_lines,sales,profit,margin_pct,pct_lines_losing_money
+No discount,4798,1087908.0,320988.0,29.5,0.0
+Low (0-20%),3803,846522.0,100785.0,11.9,13.8
+Medium (20-40%),460,234138.0,-35817.0,-15.3,90.2
+High (40%+),933,128632.0,-99559.0,-77.4,100.0

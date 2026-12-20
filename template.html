@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Superstore Sales Dashboard</title>
+<meta name="claude:search" content="Interactive sales analytics dashboard for a US retail superstore, 2014 to 2017. Filter by year, region and category to see sales, profit, margin, monthly trend and the effect of discounts on profit. Clean light and dark chart layout; similar to a Power BI or Tableau sales report.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e7ec;--sales:#475467;--gain:#0f766e;--loss:#c2410c;--accent:#1d4ed8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c111b;--card:#151c2a;--ink:#eef1f6;--muted:#98a2b3;--line:#263044;--sales:#98a2b3;--gain:#2dd4bf;--loss:#fb923c;--accent:#7aa2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c111b;--card:#151c2a;--ink:#eef1f6;--muted:#98a2b3;--line:#263044;--sales:#98a2b3;--gain:#2dd4bf;--loss:#fb923c;--accent:#7aa2ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:26px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;max-width:70ch}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.filters label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:150px}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.kpi b{display:block;font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi span{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wide{grid-column:1/-1}
+h2{font-size:15px;font-weight:600;margin:0 0 2px}
+.note{margin:0 0 10px;color:var(--muted);font-size:13px}
+.hero{border-left:4px solid var(--loss)}
+.hero h2{font-size:20px;letter-spacing:-.01em}
+.box{position:relative;height:250px}.tall{height:300px}
+footer{margin-top:20px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.kpi b{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Superstore sales, 2014–2017</h1>
+<p class="sub">9,994 order lines across four US regions. Use the filters to see where the business makes and loses money.</p>
+<div class="filters">
+<label>Year<select id="fy"></select></label>
+<label>Region<select id="fr"></select></label>
+<label>Category<select id="fc"></select></label>
+</div>
+<section class="kpis">
+<div class="card kpi"><b id="k1"></b><span>Sales</span></div>
+<div class="card kpi"><b id="k2"></b><span>Profit</span></div>
+<div class="card kpi"><b id="k3"></b><span>Profit margin</span></div>
+<div class="card kpi"><b id="k4"></b><span>Order lines</span></div>
+</section>
+<section class="grid">
+<div class="card hero wide"><h2 id="hl"></h2><p class="note">Profit by discount band for the current filters.</p><div class="box tall"><canvas id="cd"></canvas></div></div>
+<div class="card wide"><h2>Monthly sales and profit</h2><p class="note">Sales and profit per month for the current filters.</p><div class="box tall"><canvas id="ct"></canvas></div></div>
+<div class="card"><h2>Profit by category</h2><p class="note" id="nc"></p><div class="box"><canvas id="cc"></canvas></div></div>
+<div class="card"><h2>Profit by region</h2><p class="note" id="nr"></p><div class="box"><canvas id="cr"></canvas></div></div>
+</section>
+<footer>Data: public Superstore sample dataset, cleaned with Pandas and queried with SQL. Profit values are net of discounts.</footer>
+</main>
+<script>
+const D=/*__DATA__*/null;
+const $=id=>document.getElementById(id);
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fill=(id,a)=>{$(id).innerHTML=["All",...a].map(v=>`<option>${v}</option>`).join("")};
+fill("fy",D.Y);fill("fr",D.R);fill("fc",D.C);
+const money=v=>{const a=Math.abs(v),s=v<0?"−":"";return s+"$"+(a>=1e6?(a/1e6).toFixed(2)+"M":a>=1e3?Math.round(a/1e3)+"K":Math.round(a))};
+const pct=v=>(v*100).toFixed(1)+"%";
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let charts=[];
+function sel(){return{y:$("fy").selectedIndex-1,r:$("fr").selectedIndex-1,c:$("fc").selectedIndex-1}}
+const ok=(f,y,r,c)=>(f.y<0||f.y===y)&&(f.r<0||f.r===r)&&(f.c<0||f.c===c);
+function group(rows,key,n){const o=Array.from({length:n},()=>({s:0,p:0}));rows.forEach(x=>{const g=o[key(x)];g.s+=x.s;g.p+=x.p});return o}
+function mk(id,cfg){const ch=new Chart($(id),cfg);charts.push(ch)}
+function render(){
+ charts.forEach(c=>c.destroy());charts=[];
+ const f=sel(),gain=css("--gain"),loss=css("--loss"),sales=css("--sales"),muted=css("--muted"),line=css("--line");
+ Chart.defaults.color=muted;Chart.defaults.font.family='"IBM Plex Sans",system-ui,sans-serif';Chart.defaults.borderColor=line;Chart.defaults.animation=false;
+ const M=D.M.filter(x=>ok(f,x[0],x[2],x[3])).map(x=>({y:x[0],m:x[1],r:x[2],c:x[3],s:x[4],p:x[5],n:x[6]}));
+ const S=M.reduce((a,x)=>a+x.s,0),P=M.reduce((a,x)=>a+x.p,0),N=M.reduce((a,x)=>a+x.n,0);
+ $("k1").textContent=money(S);$("k2").textContent=money(P);$("k3").textContent=S?pct(P/S):"–";$("k4").textContent=N.toLocaleString("en-US");
+ const bar=(labels,vals,extra={})=>({type:"bar",data:{labels,datasets:[{data:vals,backgroundColor:vals.map(v=>v<0?loss:gain),borderRadius:3}]},
+  options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>" Profit "+money(c.parsed[extra.h?"x":"y"])}}},
+  indexAxis:extra.h?"y":"x",scales:{[extra.h?"x":"y"]:{ticks:{callback:v=>money(v)}}}}});
+ // discount bands
+ const B=D.D.filter(x=>ok(f,x[0],x[1],x[2])),gb=group(B.map(x=>({b:x[3],s:x[4],p:x[5]})),x=>x.b,4);
+ mk("cd",bar(D.B,gb.map(g=>g.p)));
+ const hi=gb[2].p+gb[3].p;
+ $("hl").textContent=hi<0?`Discounts above 20% lost ${money(-hi)} in this view`:`Discounts above 20% earned ${money(hi)} in this view`;
+ // monthly trend
+ const tm={};M.forEach(x=>{const k=D.Y[x.y]+"-"+String(x.m).padStart(2,"0");(tm[k]=tm[k]||{s:0,p:0});tm[k].s+=x.s;tm[k].p+=x.p});
+ const ks=Object.keys(tm).sort(),ds=(l,k,c)=>({label:l,data:ks.map(z=>tm[z][k]),borderColor:c,backgroundColor:c,tension:.25,pointRadius:0,borderWidth:2});
+ mk("ct",{type:"line",data:{labels:ks.map(z=>MON[+z.slice(5)-1]+" "+z.slice(2,4)),datasets:[ds("Sales","s",sales),ds("Profit","p",gain)]},
+  options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{tooltip:{callbacks:{label:c=>" "+c.dataset.label+" "+money(c.parsed.y)}}},scales:{y:{ticks:{callback:v=>money(v)}},x:{ticks:{maxTicksLimit:12}}}}});
+ // category / region
+ const gc=group(M,x=>x.c,D.C.length),gr=group(M,x=>x.r,D.R.length);
+ mk("cc",bar(D.C,gc.map(g=>g.p),{h:1}));mk("cr",bar(D.R,gr.map(g=>g.p),{h:1}));
+ const mg=(a,l)=>{const t=a.map((g,i)=>({l:l[i],m:g.s?g.p/g.s:null,s:g.s})).filter(t=>t.m!==null);t.sort((x,y)=>y.m-x.m);return t.length===1?`Margin: ${t[0].l} (${pct(t[0].m)}).`:t.length?`Highest margin: ${t[0].l} (${pct(t[0].m)}). Lowest: ${t[t.length-1].l} (${pct(t[t.length-1].m)}).`:"No data for this selection."};
+ $("nc").textContent=mg(gc,D.C);$("nr").textContent=mg(gr,D.R);
+}
+["fy","fr","fc"].forEach(i=>$(i).addEventListener("change",render));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>

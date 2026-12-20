@@ -1,0 +1,11 @@
+state,region,sales,profit,avg_discount_pct
+Texas,Central,170188.0,-25729.0,37.0
+Ohio,East,78258.0,-16971.0,32.5
+Pennsylvania,East,116512.0,-15560.0,32.9
+Illinois,Central,80166.0,-12608.0,39.0
+North Carolina,South,55603.0,-7491.0,28.4
+Colorado,West,32108.0,-6528.0,31.6
+Tennessee,South,30662.0,-5342.0,29.1
+Arizona,West,35282.0,-3428.0,30.4
+Florida,South,89474.0,-3399.0,29.9
+Oregon,West,17431.0,-1190.0,28.9
