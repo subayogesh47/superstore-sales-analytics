@@ -1,6 +1,6 @@
 # Superstore Sales Analytics: end-to-end data analytics project
 
-**Live dashboard:** _add your GitHub Pages link here after deploying (steps below)_
+Live dashboard: https://subayogesh47.github.io/superstore-sales-analytics/
 
 Analysis of 9,994 real retail order lines (2014-2017) to find where the business makes and loses money. The project covers the full analyst workflow: cleaning, exploration, SQL, Excel reporting, a Power BI model, and a live interactive dashboard.
 
